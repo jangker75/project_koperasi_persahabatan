@@ -172,8 +172,33 @@ class ProductStockRepositories{
   public function indexStock($storeId = null){
     if($storeId !== null){
       $whereClause = " AND stocks.store_id = ". $storeId . " AND orders.store_id = " . $storeId;
-    }else{
-      $whereClause = "";
+      $sql = "
+        SELECT
+          stocks.product_id AS id,
+          products.name AS name,
+          products.sku AS sku,
+          (SELECT GROUP_CONCAT(stores.name)  FROM stores) AS store_name,
+          stocks.qty AS qty,
+          GROUP_CONCAT(DISTINCT
+              JSON_OBJECT(
+                'store_id', stocks.store_id,
+                'quantity' , stocks.qty
+              )
+            SEPARATOR '@'
+          ) AS qtyResult
+        FROM stocks
+          LEFT JOIN products ON stocks.product_id = products.id AND products.deleted_at IS NULL
+          LEFT JOIN order_details ON order_details.product_name = products.name
+          LEFT JOIN orders ON order_details.order_id = orders.id
+        WHERE products.id IS NOT NULL
+        " . $whereClause . "
+        GROUP BY
+          stocks.product_id
+        ORDER BY
+          stocks.store_id ASC
+      ";
+
+      return DB::select(DB::raw($sql));
     }
 
     $sql = "
@@ -181,8 +206,6 @@ class ProductStockRepositories{
         stocks.product_id AS id,
         products.name AS name,
         products.sku AS sku,
-        (SELECT GROUP_CONCAT(stores.name)  FROM stores) AS store_name,
-        stocks.qty AS qty,
         GROUP_CONCAT(DISTINCT
             JSON_OBJECT(
               'store_id', stocks.store_id,
@@ -191,18 +214,16 @@ class ProductStockRepositories{
           SEPARATOR '@'
         ) AS qtyResult
       FROM stocks
-        LEFT JOIN products ON stocks.product_id = products.id AND products.deleted_at IS NULL
-        LEFT JOIN order_details ON order_details.product_name = products.name
-        LEFT JOIN orders ON order_details.order_id = orders.id
-      WHERE products.id IS NOT NULL
-      " . $whereClause . "
+        INNER JOIN products ON stocks.product_id = products.id AND products.deleted_at IS NULL
       GROUP BY
-        stocks.product_id
+        stocks.product_id,
+        products.name,
+        products.sku
       ORDER BY
-        stocks.store_id ASC
+        products.name ASC
     ";
 
-    return DB::select(DB::raw($sql));
+    return DB::select($sql);
   }
 
   public function indexStockByStore($storeId){
