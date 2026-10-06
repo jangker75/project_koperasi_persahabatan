@@ -62,24 +62,37 @@ class OrderController extends BaseAdminController
 
     public function getIndexDatatables()
     {
+        [$start, $end] = $this->orderIndexDateRange();
+
         $query = Order::query()
         ->select(
-          'orders.*',
+          'orders.id',
+          'orders.order_code',
+          'orders.order_date',
+          'orders.subtotal',
+          'orders.discount',
+          'orders.total',
+          'orders.status_id',
+          'orders.store_id',
+          'orders.employee_onduty_id',
+          'orders.created_at',
+          'orders.updated_at',
           DB::raw('concat("Rp. ", format(orders.total, 0)) as totalPrice'),
           DB::raw('IF(employees.first_name is null, "-", concat(employees.first_name, " ", employees.last_name)) as employee'),
-          DB::raw('SUM(order_details.qty) as totalQtyProduct'),
+          DB::raw('(SELECT COALESCE(SUM(od.qty), 0) FROM order_details od WHERE od.order_id = orders.id AND od.deleted_at IS NULL) as totalQtyProduct'),
           DB::raw('IF(transactions.is_paylater = 1, "ya", "tidak") as isPaylater'),
           DB::raw('IF(transactions.is_delivery = 1, "ya", "tidak") as isDelivery'),
           DB::raw('IF(transactions.is_paid = 1, "Lunas", "Belum Lunas") as isPaid'),
           'master_data_statuses.name as statusOrder'
         )
-        ->leftJoin('transactions', 'orders.id', '=', 'transactions.order_id')
+        ->leftJoin('transactions', function ($join) {
+            $join->on('orders.id', '=', 'transactions.order_id')
+                ->whereNull('transactions.deleted_at');
+        })
         ->leftJoin('employees', 'transactions.requester_employee_id', '=', 'employees.id')
-        ->leftJoin('order_details', 'orders.id', '=','order_details.order_id')
         ->leftJoin('master_data_statuses', 'orders.status_id', '=', 'master_data_statuses.id')
-        ->whereNull('order_details.deleted_at')
         ->where('orders.status_id', 6)
-        ->groupBy('orders.id');
+        ->whereBetween('orders.order_date', [$start, $end]);
 
         $datatable = new DataTables();
         return $datatable->eloquent($query)
@@ -125,18 +138,30 @@ class OrderController extends BaseAdminController
                 $query->whereRaw($sql);
               }
           })
-          ->filter(function($queryNew) {
-              if(request()->has('date')){
-                $date = explode(",", request('date'));
-                $sql = "orders.order_date between '" . $date[0] ." 00:00:00' AND '" . $date[1] . " 23:59:59'" ;
-                $queryNew->whereRaw($sql);
-              }else{
-                $sql = "orders.order_date between '" . date("Y-m-d") ." 00:00:00' AND '" . date("Y-m-d") . " 23:59:59'" ;
-                $queryNew->whereRaw($sql);
-              }
-          })
           ->rawColumns(['actions'])
           ->make(true);
+    }
+
+    private function orderIndexDateRange(): array
+    {
+        $start = date('Y-m-d') . ' 00:00:00';
+        $end = date('Y-m-d') . ' 23:59:59';
+
+        if (!request()->filled('date')) {
+            return [$start, $end];
+        }
+
+        $date = array_map('trim', explode(',', (string) request('date')));
+        $startTs = strtotime($date[0] ?? '');
+        $endTs = strtotime($date[1] ?? '');
+        if ($startTs === false || $endTs === false) {
+            return [$start, $end];
+        }
+
+        return [
+            date('Y-m-d', $startTs) . ' 00:00:00',
+            date('Y-m-d', $endTs) . ' 23:59:59',
+        ];
     }
     public function downloadReporthistoryorder(Request $request)
     {
