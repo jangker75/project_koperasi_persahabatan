@@ -32,7 +32,12 @@ class OrderSupplierController extends Controller
      */
     public function index()
     {
-        $data['orderSuppliers'] = OrderSupplier::latest()->get();
+        $data['orderSuppliers'] = OrderSupplier::with([
+            'supplier',
+            'requester',
+            'toStore',
+            'status',
+        ])->latest()->get();
         $data['titlePage'] = "Management Order Supplier";
         $data['statuses'] = collect(DB::select(DB::raw("SELECT name, description FROM master_data_statuses WHERE master_data_statuses.`type` LIKE '%order_suppliers%'")))->toArray();
 
