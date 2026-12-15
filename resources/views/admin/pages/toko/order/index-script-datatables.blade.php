@@ -1,8 +1,4 @@
 <script>
-    $(document).on("ready", function(){
-        // getTotalHeader()
-    })
-
     let table = $('#datatable').DataTable({
         orderCellsTop: true,
         fixedHeader: true,
@@ -75,6 +71,8 @@
     } );
 
     $('input[name="daterange"]').daterangepicker({
+        startDate: $("#startDate").val(),
+        endDate: $("#endDate").val(),
         locale: {
             format: 'YYYY-MM-DD',
             separator: " to "
@@ -124,6 +122,8 @@
         });
         
     }
+
+    getTotalHeader()
 
     function formatRupiah(angka) {
         var rupiah = '';    

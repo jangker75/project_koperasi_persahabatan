@@ -34,11 +34,11 @@
                             <i class="fa fa-print me-2"></i>Download Report
                         </button>
                         <div class="dropdown-menu" style="">
-                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report', ['type' => 'all']) }}">All</a>
-                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report', ['type' => 'uang']) }}">Pinjaman Uang</a>
-                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report', ['type' => 'barang']) }}">Pinjaman Barang</a>
-                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report', ['type' => 'anuitas']) }}">Pinjaman Kredit Anuitas</a>
-                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report', ['type' => 'lainnya']) }}">Pinjaman Uang Anuitas</a>
+                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report.v2', ['type' => 'all']) }}">All</a>
+                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report.v2', ['type' => 'uang']) }}">Pinjaman Uang</a>
+                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report.v2', ['type' => 'barang']) }}">Pinjaman Barang</a>
+                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report.v2', ['type' => 'anuitas']) }}">Pinjaman Kredit Anuitas</a>
+                            <a class="dropdown-item" target="_blank" href="{{ route('admin.download.loan.report.v2', ['type' => 'lainnya']) }}">Pinjaman Uang Anuitas</a>
                         </div>
                     </div>
                     <div>
