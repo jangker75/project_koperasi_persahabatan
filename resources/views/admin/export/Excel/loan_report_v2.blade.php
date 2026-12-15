@@ -18,12 +18,18 @@
             top: 0%;
             left: 0%;
         }
+        body,
+        table,
+        th,
+        td {
+            font-family: Helvetica, sans-serif;
+        }
     </style>
 </head>
 
 <body>
     <div class="logo-koperasi">
-        <img src="{{ public_path('assets/images/logo/logo3.png') }}" width="100px" height="100px" alt="">
+        <img src="{{ $logo_src }}" width="100px" height="100px" alt="">
         <p style="margin-top: 0px">Koperasi Karya Husada</p>
     </div>
     <p style="text-align: center; font-size: 28px; margin-bottom: 70px;">REKAP PINJAMAN ANGGOTA <br>KOPERASI KARYA HUSADA</p>
