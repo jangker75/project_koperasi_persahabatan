@@ -10,6 +10,7 @@ use App\Services\LoanReportService;
 use App\Services\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Yajra\DataTables\DataTables;
 
 class LoanListController extends BaseAdminController
@@ -252,13 +253,91 @@ class LoanListController extends BaseAdminController
     {
         $data = (new LoanReportService())->build($type);
         $data['title'] = 'Data Nasabah';
+        $data['logo_src'] = $this->loanReportLogoSrc();
 
-        $pdf = Pdf::loadView('admin.export.Excel.loan_report_v2', $data)->setPaper('a4', 'landscape');
-        $pdf->output();
-        $pdf->getDomPDF()->getCanvas()
-            ->page_text(750, 18, "Hal {PAGE_NUM} dari {PAGE_COUNT}", null, 11, [0, 0, 0]);
+        $pdf = $this->makeLoanReportPdf('admin.export.Excel.loan_report_v2', $data);
 
         return $pdf->stream($data['title'].'.pdf');
+    }
+
+    private function loanReportLogoSrc(): string
+    {
+        $path = public_path('assets/images/logo/logo3.png');
+        if (is_readable($path)) {
+            return 'data:image/png;base64,'.base64_encode((string) file_get_contents($path));
+        }
+
+        return asset('assets/images/logo/logo3.png');
+    }
+
+    private function makeLoanReportPdf(string $view, array $data)
+    {
+        $fontDir = $this->ensureDompdfFontDirectory();
+
+        $chroot = base_path();
+        if ($chroot === '' || $chroot === false) {
+            $chroot = public_path();
+        }
+
+        $pdf = Pdf::setOption('defaultFont', 'helvetica')
+            ->setOption('isRemoteEnabled', true)
+            ->setOption('fontDir', $fontDir)
+            ->setOption('fontCache', $fontDir)
+            ->setOption('chroot', $chroot)
+            ->loadView($view, $data)
+            ->setPaper('a4', 'landscape');
+
+        $pdf->output();
+        $pdf->getDomPDF()->getCanvas()->page_text(
+            750,
+            18,
+            'Hal {PAGE_NUM} dari {PAGE_COUNT}',
+            'helvetica',
+            11,
+            [0, 0, 0]
+        );
+
+        return $pdf;
+    }
+
+    private function ensureDompdfFontDirectory(): string
+    {
+        $fontDir = storage_path('fonts');
+        File::ensureDirectoryExists($fontDir);
+
+        $installedFonts = $fontDir.DIRECTORY_SEPARATOR.'installed-fonts.json';
+        $shouldReset = false;
+
+        if (is_file($installedFonts)) {
+            $decoded = json_decode((string) file_get_contents($installedFonts), true);
+            if (! is_array($decoded)) {
+                $shouldReset = true;
+            } else {
+                foreach ($decoded as $variants) {
+                    if (! is_array($variants)) {
+                        $shouldReset = true;
+                        break;
+                    }
+                    foreach ($variants as $variant) {
+                        if (! is_string($variant) || $variant === '' || $variant === '/') {
+                            $shouldReset = true;
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($shouldReset) {
+            @unlink($installedFonts);
+            @unlink($fontDir.DIRECTORY_SEPARATOR.'dompdf_font_family_cache.php');
+        }
+
+        if (! is_file($installedFonts)) {
+            file_put_contents($installedFonts, "{}\n");
+        }
+
+        return $fontDir;
     }
 
     public function downloadBuktiPelunasanPDF(Loan $loan)
