@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class Loan extends Model
 {
@@ -88,6 +89,21 @@ class Loan extends Model
         return $query->whereHas('approvalstatus', function($q){
             $q->statusLoanApproval()->where('name', 'Approved');
         });
+    }
+
+    public static function loanStatusIds(string $name): array
+    {
+        return Cache::rememberForever("loan_approval_status_ids.$name", fn () =>
+            MasterDataStatus::statusLoanApproval()->where('name', $name)->pluck('id')->all()
+        );
+    }
+
+    public function scopeApprovedByStatusId($query)
+    {
+        return $query->whereIn(
+            $this->qualifyColumn('loan_approval_status_id'),
+            static::loanStatusIds('Approved')
+        );
     }
     public function scopeRejected($query)
     {

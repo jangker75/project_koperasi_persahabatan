@@ -6,6 +6,7 @@ use App\Http\Controllers\BaseAdminController;
 use App\Models\Loan;
 use App\Models\LoanHistory;
 use App\Services\DynamicImageService;
+use App\Services\LoanReportService;
 use App\Services\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -246,6 +247,20 @@ class LoanListController extends BaseAdminController
         $canvas->page_text(750, 18, "Hal {PAGE_NUM} dari {PAGE_COUNT}", null, 11, [0, 0, 0]);
         return $pdf->stream($data['title'].'.pdf');
     }
+
+    public function downloadLoanReportV2($type)
+    {
+        $data = (new LoanReportService())->build($type);
+        $data['title'] = 'Data Nasabah';
+
+        $pdf = Pdf::loadView('admin.export.Excel.loan_report_v2', $data)->setPaper('a4', 'landscape');
+        $pdf->output();
+        $pdf->getDomPDF()->getCanvas()
+            ->page_text(750, 18, "Hal {PAGE_NUM} dari {PAGE_COUNT}", null, 11, [0, 0, 0]);
+
+        return $pdf->stream($data['title'].'.pdf');
+    }
+
     public function downloadBuktiPelunasanPDF(Loan $loan)
     {
         $data['loan'] = $loan;
